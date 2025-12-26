@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabaseClient";
 import type { Session } from "@supabase/supabase-js";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import AuthLayout from "./components/auth/Layout";
 import Login from "./pages/auth/Login";
 import DashboardLayout from "./pages/Dashboard/Layout";
 import Register from "./pages/auth/Register";
+import Rewards from "./pages/Dashboard/Rewards";
 
 function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -100,12 +101,16 @@ function App() {
           path="/dashboard"
           element={
             session ? (
-              <DashboardLayout session={session} />
+              <DashboardLayout session={session}>
+                <Outlet />
+              </DashboardLayout>
             ) : (
               <Navigate to="/auth/login" replace />
             )
           }
-        />
+        >
+          <Route path="rewards" element={<Rewards />} />
+        </Route>
       </Routes>
     </>
   );

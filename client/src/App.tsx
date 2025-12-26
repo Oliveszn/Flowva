@@ -17,8 +17,25 @@ function App() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange(async (_event, session) => {
       setSession(session);
+
+      if (!session?.user) return;
+
+      const user = session.user;
+
+      const { error } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", user.id)
+        .single();
+
+      if (error?.code === "PGRST116") {
+        await supabase.from("profiles").insert({
+          id: user.id,
+          email: user.email,
+        });
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -26,32 +43,68 @@ function App() {
 
   console.log(session?.user);
 
-  if (!session) {
-    return (
-      <>
-        {/* <Auth supabaseClient={supabase} appearance={{ theme: ThemeSupa }} />; */}
-        {/* <button onClick={signUp}>Sign in with Google</button>
-         */}
-        <Routes>
-          <Route path="/" element={<Navigate to="/auth/login" replace />} />
+  // if (!session) {
+  //   return (
+  //     <>
+  //       {/* <Auth supabaseClient={supabase} appearance={{ theme: ThemeSupa }} />; */}
+  //       {/* <button onClick={signUp}>Sign in with Google</button>
+  //        */}
+  //       <Routes>
+  //         <Route path="/" element={<Navigate to="/auth/login" replace />} />
 
-          <Route path="/auth" element={<AuthLayout />}>
-            <Route path="register" element={<Register />} />
-            <Route path="login" element={<Login />} />
-          </Route>
-        </Routes>
-      </>
-    );
-  }
+  //         <Route path="/auth" element={<AuthLayout />}>
+  //           <Route path="register" element={<Register />} />
+  //           <Route path="login" element={<Login />} />
+  //         </Route>
+  //       </Routes>
+  //     </>
+  //   );
+  // }
 
   return (
     <>
-      <Routes>
+      {/* <Routes>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
         <Route
           path="/dashboard"
           element={<DashboardLayout session={session} />}
+        />
+      </Routes> */}
+      <Routes>
+        {/* Redirect root */}
+        <Route
+          path="/"
+          element={
+            session ? (
+              <Navigate to="/dashboard" replace />
+            ) : (
+              <Navigate to="/auth/login" replace />
+            )
+          }
+        />
+
+        {/* Auth routes */}
+        <Route
+          path="/auth"
+          element={
+            session ? <Navigate to="/dashboard" replace /> : <AuthLayout />
+          }
+        >
+          <Route path="login" element={<Login />} />
+          <Route path="register" element={<Register />} />
+        </Route>
+
+        {/* Dashboard */}
+        <Route
+          path="/dashboard"
+          element={
+            session ? (
+              <DashboardLayout session={session} />
+            ) : (
+              <Navigate to="/auth/login" replace />
+            )
+          }
         />
       </Routes>
     </>
